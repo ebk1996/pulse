@@ -115,7 +115,7 @@ test("shell renderer escapes title and script manifest values", async () => {
   });
   const html = await new Response(stream).text();
   assert.match(html, /&lt;NOVA&gt;/);
-  assert.ok(html.includes("\\\\u003c/script"));
+  assert.ok(html.includes(String.fromCharCode(92) + "u003c/script"));
   assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
   assert.throws(() => renderShellStream({
     title: "bad", bodyHtml: "", islands: [{ id: "x", src: "https://evil.test/x.js", props: {} }]
