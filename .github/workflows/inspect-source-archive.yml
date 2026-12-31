@@ -1,0 +1,54 @@
+name: Inspect and package source archive
+on:
+  pull_request:
+    paths: ["*.zip", ".github/workflows/inspect-source-archive.yml", "README.md"]
+  push:
+    branches: [main]
+    paths: ["*.zip", ".github/workflows/inspect-source-archive.yml", "README.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate archive and safely extract source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, BadZipFile
+          import json, shutil
+          archives = sorted(Path(".").glob("*.zip"))
+          if not archives:
+              raise SystemExit("No source ZIP archives found")
+          root = Path("archive-inspection")
+          shutil.rmtree(root, ignore_errors=True)
+          root.mkdir()
+          report = []
+          for archive in archives:
+              destination = root / archive.stem
+              destination.mkdir()
+              try:
+                  with ZipFile(archive) as zf:
+                      members = []
+                      for info in zf.infolist():
+                          name = info.filename.replace("\\\\", "/")
+                          if name.startswith("/") or ".." in Path(name).parts:
+                              raise SystemExit(f"Unsafe archive member: {name}")
+                          members.append({"path": name, "bytes": info.file_size})
+                      zf.extractall(destination)
+                  report.append({"archive": archive.name, "members": members})
+              except BadZipFile:
+                  raise SystemExit(f"Invalid ZIP archive: {archive}")
+          (root / "inventory.json").write_text(json.dumps(report, indent=2) + "\\n")
+          for row in report:
+              print(f"\\n### {row['archive']} ({len(row['members'])} files)")
+              for member in row["members"]:
+                  print(f"{member['bytes']:>8}  {member['path']}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-archive-inspection
+          path: archive-inspection/
+          if-no-files-found: error
