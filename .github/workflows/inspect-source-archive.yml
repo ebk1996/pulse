@@ -47,6 +47,18 @@ jobs:
               print(f"### {row['archive']} ({len(row['members'])} files)")
               for member in row["members"]:
                   print(f"{member['bytes']:>8}  {member['path']}")
+          print("")
+          print("### REVIEWABLE TEXT SOURCE (read only; archive contents are never executed)")
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.name == "inventory.json" or path.stat().st_size > 20000:
+                  continue
+              try:
+                  content = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              print("")
+              print(f"===== {path} =====")
+              print(content)
           PY
       - uses: actions/upload-artifact@v4
         with:
