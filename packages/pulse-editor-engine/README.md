@@ -1,6 +1,5 @@
-# PulseEditor Engine
+# Pulse Editor Engine
 
-Zero-dependency text buffer with undo/redo stacks and search indexing for NOVA Fleet.
+The current editor engine contains RopeBuffer, a minimal editable text buffer with search, bounded undo/redo history and offset validation.
 
-- Setup: [docs/SETUP.md](docs/SETUP.md)
-- Usage: [docs/USAGE.md](docs/USAGE.md)
+Despite its historical name, RopeBuffer currently stores content as one flat string chunk. It is suitable as an MVP state primitive, not as a high-performance balanced rope or a large-file editor engine. Incremental parsing, collaborative editing, language services, persistence and large-file benchmarks are not implemented.
