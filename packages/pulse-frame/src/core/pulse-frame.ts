@@ -21,14 +21,14 @@ export function createRpcRouter(routes: Record<string, RpcHandler<unknown, unkno
     const handler = routeEntries.get(name);
     if (!handler) return new Response("Not Found", { status: 404 });
 
-    const contentLength = Number(req.headers.get("content-length") ?? "0");
-    if (Number.isFinite(contentLength) && contentLength > MAX_RPC_BODY_BYTES) {
-      return new Response("Payload Too Large", { status: 413 });
-    }
-
     let body: unknown;
-    try { body = await req.json(); }
-    catch { return new Response("Invalid JSON", { status: 400 }); }
+    try {
+      const raw = await req.arrayBuffer();
+      if (raw.byteLength > MAX_RPC_BODY_BYTES) return new Response("Payload Too Large", { status: 413 });
+      body = JSON.parse(new TextDecoder().decode(raw));
+    } catch {
+      return new Response("Invalid JSON", { status: 400 });
+    }
 
     try {
       const data = await handler(body, { req });
