@@ -65,3 +65,57 @@ jobs:
           name: source-archive-inspection
           path: archive-inspection/
           if-no-files-found: error
+
+  promote-source:
+    name: Create review branch with Pulse source packages
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: inspect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Extract Pulse components without executing them
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil, hashlib
+          archives = sorted(Path(".").glob("pulse-*.zip"))
+          canonical = Path("pulse-forge-llm.zip")
+          duplicate = Path("pulse-forge-llm(1).zip")
+          if duplicate.exists() and hashlib.sha256(canonical.read_bytes()).digest() != hashlib.sha256(duplicate.read_bytes()).digest():
+              raise SystemExit("Pulse Forge duplicate archive differs; resolve provenance before extraction")
+          for archive in archives:
+              if archive.name == duplicate.name:
+                  continue
+              with ZipFile(archive) as zf:
+                  for info in zf.infolist():
+                      name = info.filename.replace(chr(92), "/")
+                      parts = PurePosixPath(name).parts
+                      if name.startswith("/") or ".." in parts or not parts:
+                          raise SystemExit(f"Unsafe archive member: {name}")
+                      if len(parts) < 2:
+                          continue
+                      component = archive.stem
+                      inner = Path(*parts[1:])
+                      if component in ("pulse-docs", "pulse-editor-docs"):
+                          target = Path("docs/archive-snapshots") / component / inner
+                      else:
+                          target = Path("packages") / component / inner
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      if target.exists():
+                          raise SystemExit(f"Refusing to overwrite existing source: {target}")
+                      with zf.open(info) as src, target.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="automation/pulse-source-extract-${GITHUB_RUN_ID}"
+          git checkout -b "$BRANCH"
+          git add packages docs
+          git commit -m "Extract Pulse source components for package review"
+          git push origin "$BRANCH"
