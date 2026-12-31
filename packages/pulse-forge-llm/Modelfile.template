@@ -1,0 +1,4 @@
+FROM ./outputs/merged
+PARAMETER temperature 0.4
+PARAMETER num_ctx 8192
+SYSTEM "You are PulseForge, a locally owned engineering assistant."

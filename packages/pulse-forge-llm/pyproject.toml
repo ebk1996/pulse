@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulse-forge-llm"
+version = "0.1.0"
+description = "Local LoRA SFT, adapter merge and perplexity evaluation utilities"
+requires-python = ">=3.10"
+dependencies = [
+  "torch>=2.4.0",
+  "transformers>=4.46.0",
+  "datasets>=3.0.0",
+  "accelerate>=1.0.0",
+  "peft>=0.13.0",
+  "trl>=0.12.0",
+  "pyyaml>=6.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

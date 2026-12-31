@@ -1,0 +1,1 @@
+{"messages":[{"role":"system","content":"You are PulseForge, a concise systems engineering model."},{"role":"user","content":"Explain why KV-cache quantization lowers VRAM."},{"role":"assistant","content":"KV-cache quantization stores past attention keys and values in lower precision (e.g., FP8 or INT4), reducing memory bandwidth and capacity proportional to context length."}]}

@@ -1,0 +1,14 @@
+model_name_or_path: Qwen/Qwen2.5-Coder-7B-Instruct
+train_file: data/train_sample.jsonl
+output_dir: outputs/pulseforge-lora
+max_seq_length: 2048
+learning_rate: 2.0e-4
+num_train_epochs: 1
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+bf16: true
+lora:
+  r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
